@@ -27,7 +27,7 @@ const StudentsTab = ({ parsedData, analytics }) => {
     <div className="flex animate-fade-in" style={{ gap: '2rem', minHeight: '600px' }}>
       
       {/* Left List Pane */}
-      <div className="card glass-panel" style={{ width: '300px', display: 'flex', flexDirection: 'column', padding: '1rem', height: '100%' }}>
+      <div className="card glass-panel hide-in-pdf" style={{ width: '300px', display: 'flex', flexDirection: 'column', padding: '1rem', height: '100%' }}>
         <div style={{ position: 'relative', marginBottom: '1rem' }}>
           <Search size={18} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)' }} />
           <input 
@@ -88,7 +88,7 @@ const StudentsTab = ({ parsedData, analytics }) => {
                   <div>
                      <p style={{ fontSize: '0.875rem', color: '#991b1b', fontWeight: 600, textTransform: 'uppercase' }}>Focus Area (Weakest Subject)</p>
                      <p style={{ color: '#7f1d1d', fontSize: '1.125rem' }}>
-                       {studentStats.weakestTopic} <span style={{ fontWeight: 'bold' }}>({studentStats.weakestTopicAverage?.toFixed(1)}%)</span>
+                       {studentStats.weakestTopic} <span style={{ fontWeight: 'bold' }}>({studentStats.weakestTopicAverage !== undefined ? studentStats.weakestTopicAverage.toFixed(1) : 'N/A'}%)</span>
                      </p>
                   </div>
                </div>

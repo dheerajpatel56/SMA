@@ -62,23 +62,6 @@ const OverviewTab = ({ analytics }) => {
     };
   }, [analytics]);
 
-  const passRateData = useMemo(() => {
-    if (analytics.passRate === undefined) return null;
-    const passed = Math.round((analytics.passRate / 100) * analytics.totalStudents);
-    const failed = analytics.totalStudents - passed;
-    return {
-      labels: ['Passed', 'Needs Help'],
-      datasets: [
-        {
-          data: [passed, failed],
-          backgroundColor: ['#10b981', '#ef4444'],
-          borderWidth: 0,
-          hoverOffset: 4
-        }
-      ]
-    };
-  }, [analytics]);
-
   const chartOptions = {
     responsive: true,
     maintainAspectRatio: false,
@@ -133,7 +116,7 @@ const OverviewTab = ({ analytics }) => {
     <div className="animate-fade-in flex-col gap-8">
       
       {/* Top Value Stats */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
         <StatCard 
           title="Class Average" 
           value={`${analytics.classAverage.toFixed(1)}%`} 
@@ -141,13 +124,7 @@ const OverviewTab = ({ analytics }) => {
           subtitle="Across all subjects and exams"
         />
         <StatCard 
-          title="Pass Rate" 
-          value={`${analytics.passRate.toFixed(1)}%`} 
-          icon={<TrendingUp size={28} />} 
-          subtitle="Based on passing mark > 40%"
-        />
-        <StatCard 
-           title="Weakest Subject" 
+           title="Focus Area (Weakest Subject)" 
            value={analytics.classWeakestTopic || 'N/A'}
            icon={<AlertCircle size={28} />} 
            subtitle="Subject needing most attention"
@@ -176,40 +153,20 @@ const OverviewTab = ({ analytics }) => {
           </div>
         )}
 
-        {/* Secondary Charts Row */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: '1.5rem' }}>
-           {/* Subject Averages Bar Chart */}
-           {subjectBarData && (
-             <div className="card" style={{ flex: 1, padding: '1.5rem', background: 'var(--surface-solid)' }}>
-                <div className="flex items-center gap-2" style={{ marginBottom: '1.5rem' }}>
-                  <BookOpen className="text-accent" />
-                  <h3 style={{ fontSize: '1.25rem', fontWeight: 600 }}>Subject Averages</h3>
-                </div>
-                <div style={{ height: '280px', width: '100%' }}>
-                  <Bar data={subjectBarData} options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, max: 100 } } }} />
-                </div>
-             </div>
-           )}
+        {/* Subject Averages Bar Chart */}
+        {subjectBarData && (
+          <div className="card" style={{ flex: 1, padding: '1.5rem', background: 'var(--surface-solid)' }}>
+            <div className="flex items-center gap-2" style={{ marginBottom: '1.5rem' }}>
+              <BookOpen className="text-accent" />
+              <h3 style={{ fontSize: '1.25rem', fontWeight: 600 }}>Subject Averages (%)</h3>
+            </div>
+            <div style={{ height: '280px', width: '100%' }}>
+              <Bar data={subjectBarData} options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, max: 100 } } }} />
+            </div>
+          </div>
+        )}
 
-           {/* Pass/Fail Doughnut Chart */}
-           {passRateData && (
-             <div className="card" style={{ flex: 1, padding: '1.5rem', background: 'var(--surface-solid)' }}>
-                <div className="flex items-center gap-2" style={{ marginBottom: '1.5rem' }}>
-                  <PieChart className="text-accent" />
-                  <h3 style={{ fontSize: '1.25rem', fontWeight: 600 }}>Pass Distribution</h3>
-                </div>
-                <div style={{ height: '280px', width: '100%', position: 'relative' }}>
-                  <Doughnut data={passRateData} options={{ responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: { position: 'bottom' } } }} />
-                  <div style={{ position: 'absolute', top: '44%', left: '50%', transform: 'translate(-50%, -50%)', textAlign: 'center' }}>
-                     <span style={{ fontSize: '2rem', fontWeight: 700, color: 'var(--text-primary)' }}>{analytics.passRate.toFixed(0)}%</span>
-                     <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Pass Rate</p>
-                  </div>
-                </div>
-             </div>
-           )}
-        </div>
-
-        {/* Top Performers */}
+        {/* Student Overview Table */}
         <div className="card" style={{ flex: 1 }}>
           <div className="flex items-center justify-between" style={{ marginBottom: '1.5rem' }}>
             <div className="flex items-center gap-2">
@@ -250,9 +207,6 @@ const OverviewTab = ({ analytics }) => {
               </tbody>
             </table>
           </div>
-          {analytics.topPerformers.length === 0 && (
-             <p style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-secondary)' }}>No performance data available.</p>
-          )}
         </div>
       </div>
     </div>

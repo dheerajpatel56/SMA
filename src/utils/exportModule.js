@@ -76,27 +76,97 @@ export const exportToPDF = async (elementId, filename = 'report.pdf') => {
   const element = document.getElementById(elementId);
   if (!element) return;
 
+  // Apply high-contrast class for export
+  element.classList.add('js-pdf-exporting');
+  
+  // Temporarily reduce root font-size to scale down all rem units (fonts, paddings, gaps)
+  // so that the content fits better onto a single A4 page
+  const originalHtmlFontSize = document.documentElement.style.fontSize;
+  document.documentElement.style.fontSize = '12px';
+  
+  // Ensure we are at the top to avoid offset bugs in html2canvas
+  const originalScrollPos = window.scrollY;
+  window.scrollTo(0, 0);
+
   try {
     const canvas = await html2canvas(element, {
-      scale: 2, 
+      scale: 3, // High density for professional print quality
       useCORS: true,
-      logging: false
+      logging: false,
+      backgroundColor: '#ffffff', // Force solid background
+      windowWidth: element.scrollWidth,
+      windowHeight: element.scrollHeight
     });
     
-    const imgData = canvas.toDataURL('image/png');
+    // Remove the export class immediately after capture
+    element.classList.remove('js-pdf-exporting');
+    document.documentElement.style.fontSize = originalHtmlFontSize;
+    window.scrollTo(0, originalScrollPos);
+
+    const imgData = canvas.toDataURL('image/png'); // Use PNG for lossless high-contrast rendering
     const pdf = new jsPDF({
       orientation: 'portrait',
-      unit: 'mm',
+      unit: 'px',
       format: 'a4'
     });
 
-    const pdfWidth = pdf.internal.pageSize.getWidth();
-    const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+    const imgWidth = canvas.width;
+    const imgHeight = canvas.height;
+    
+    const pageProps = pdf.internal.pageSize;
+    const pdfPageWidth = pageProps.getWidth();
+    const pdfPageHeight = (imgHeight * pdfPageWidth) / imgWidth;
+    
+    const a4PageHeight = pageProps.getHeight();
+    let totalPages = Math.ceil(imgHeight / ((imgWidth * a4PageHeight) / pdfPageWidth));
 
-    pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+    for (let i = 0; i < totalPages; i++) {
+        if (i > 0) pdf.addPage();
+        
+        pdf.addImage(
+            imgData, 
+            'PNG', 
+            0, 
+            - (i * a4PageHeight), 
+            pdfPageWidth, 
+            pdfPageHeight,
+            undefined,
+            'FAST'
+        );
+    }
+
     pdf.save(filename);
   } catch (error) {
+    element.classList.remove('js-pdf-exporting');
+    document.documentElement.style.fontSize = originalHtmlFontSize;
+    window.scrollTo(0, originalScrollPos);
     console.error("PDF generation failed", error);
     alert("Failed to generate PDF. See console for details.");
   }
+};
+
+export const exportTemplate = () => {
+  const wb = XLSX.utils.book_new();
+  
+  // Create sample data matching the exact required format
+  const templateData = [
+    ["", "SAMPLE TEST 1", "", "", "", "SAMPLE TEST 2", "", "", ""],
+    ["STUDENTS", "MATHS", "PHY", "CHE", "TOTAL", "MATHS", "PHY", "CHE", "TOTAL"],
+    ["MAX MARKS", 40, 20, 20, 80, 40, 20, 20, 80],
+    ["Student A", 35, 18, 15, 68, 38, 19, 17, 74],
+    ["Student B", 20, 10, 12, 42, "AB", 11, 14, 25],
+    ["Student C", 40, 20, 20, 80, 39, 18, 19, 76]
+  ];
+
+  const ws = XLSX.utils.aoa_to_sheet(templateData);
+  
+  // Add some column width formatting to make it look nice
+  ws['!cols'] = [
+    { wch: 20 }, // Student names column
+    { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, // Test 1
+    { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 }  // Test 2
+  ];
+
+  XLSX.utils.book_append_sheet(wb, ws, "Template");
+  XLSX.writeFile(wb, "Student_Marks_Template.xlsx");
 };

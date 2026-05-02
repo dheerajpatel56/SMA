@@ -9,38 +9,63 @@ import * as XLSX from 'xlsx';
  * Rows 2-N: [ "John Doe", 40, 80, 48 ]
  */
 const normalizeDataGrid = (grid) => {
-  if (!grid || grid.length < 3) return [];
+  if (!grid || grid.length < 2) return [];
 
-  // Filter out completely empty rows
-  const cleanGrid = grid.filter(row => row.some(cell => cell !== null && cell !== undefined && cell !== ''));
-  if (cleanGrid.length < 3) return [];
+  // 1. Find the subject header row (contains "STUDENT" or "NAME")
+  let subjectRowIdx = -1;
+  for (let i = 0; i < grid.length; i++) {
+    const row = grid[i] || [];
+    const rowStr = row.join(' ').toUpperCase();
+    if (rowStr.includes('STUDENT') || rowStr.includes('NAME')) {
+      subjectRowIdx = i;
+      break;
+    }
+  }
 
-  const row0 = cleanGrid[0];
-  const row1 = cleanGrid[1];
-  const studentRows = cleanGrid.slice(2); // Process all remaining rows as students
+  if (subjectRowIdx === -1) {
+    // Fallback if no student keyword found
+    subjectRowIdx = grid.findIndex(row => row.length > 1);
+    if (subjectRowIdx === -1) return [];
+  }
 
-  // Parse Col Mapping
-  // Format: colMappings[colIndex] = { testId, subjectName, maxScore }
+  const row1 = grid[subjectRowIdx];
+  const testRowIdx = subjectRowIdx > 0 ? subjectRowIdx - 1 : -1;
+  const row0 = testRowIdx !== -1 ? grid[testRowIdx] : [];
+  const studentRows = grid.slice(subjectRowIdx + 1);
+
+  // 2. Find column for student name
+  let studentColIdx = 0;
+  for (let j = 0; j < row1.length; j++) {
+    const cell = row1[j]?.toString().toUpperCase() || '';
+    if (cell.includes('STUDENT') || cell.includes('NAME')) {
+      studentColIdx = j;
+      break;
+    }
+  }
+
+  // 3. Parse Col Mapping
   const colMappings = {};
-  let currentTest = 'Unknown Test';
+  let currentTest = 'Default Test';
 
-  for (let i = 1; i < row1.length; i++) {
+  for (let i = studentColIdx + 1; i < row1.length; i++) {
+    
     // If row0 has a value, it's a new merged Test Header
     if (row0[i] && typeof row0[i] === 'string' && row0[i].trim() !== '') {
       currentTest = row0[i].trim();
     }
     
-    const subjectRaw = row1[i] ? row1[i].toString().trim() : '';
-    if (!subjectRaw) continue; // Skip entirely empty columns
-    
-    // Ignore pre-calculated "TOTAL" columns in Excel sheets since we natively calculate it
-    if (subjectRaw.toUpperCase().includes('TOTAL')) continue;
+    const subjectRaw = row1[i] ? row1[i].toString().replace(/\s+/g, ' ').trim() : '';
+    if (!subjectRaw || subjectRaw.length < 2) continue; // Skip empty/tiny columns (like S.NO)
+    if (subjectRaw.toUpperCase().includes('S.NO')) continue;
+    if (subjectRaw.toUpperCase().includes('S>NO')) continue;
+    if (subjectRaw.toUpperCase().includes('S NO')) continue;
 
-    // Extract dynamic total using regex (e.g. "Math (50)" -> 50)
-    let maxScore = 100; // default assumption
+    // Extract dynamic total using regex - improved to handle "(40 M)" or "(100)"
+    let maxScore = 100;
     let subjectName = subjectRaw;
     
-    const match = subjectRaw.match(/(.+?)\s*\((\d+)\)/);
+    // Match anything before ( and digits after (
+    const match = subjectRaw.match(/(.+?)\s*\(\s*(\d+)/);
     if (match) {
        subjectName = match[1].trim();
        maxScore = Number(match[2]);
@@ -56,11 +81,15 @@ const normalizeDataGrid = (grid) => {
   const parsedRecords = [];
 
   studentRows.forEach((row, index) => {
-    const studentName = row[0] ? row[0].toString().trim() : `Student_${index + 1}`;
+    // Skip empty rows
+    if (!row || row.length === 0 || !row.some(c => c !== '')) return;
+
+    const studentName = row[studentColIdx] ? row[studentColIdx].toString().trim() : null;
+    if (!studentName) return; // Skip if no name found in that row
     
     const record = {
       studentName,
-      tests: {} // { "TEST 1": { subjects: { "Math": { score, maxScore } } } }
+      tests: {}
     };
 
     Object.keys(colMappings).forEach(colIdxStr => {
@@ -68,7 +97,8 @@ const normalizeDataGrid = (grid) => {
       const mapping = colMappings[colIdx];
       
       let rawVal = row[colIdx];
-      let score = (rawVal === undefined || rawVal === null || rawVal === '') ? 0 : Number(rawVal);
+      // Handle "AB" (Absent) or empty as 0
+      let score = (rawVal === undefined || rawVal === null || rawVal === '' || rawVal.toString().toUpperCase() === 'AB') ? 0 : Number(rawVal);
       if (isNaN(score)) score = 0;
 
       if (!record.tests[mapping.testId]) {

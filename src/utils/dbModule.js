@@ -1,4 +1,7 @@
-const API_URL = 'http://localhost:5000/api';
+// Use relative path for production (since the server serves both API and Build)
+const API_URL = window.location.origin.includes('localhost:5173') 
+  ? 'http://localhost:5000/api' 
+  : '/api';
 
 export const saveToDB = async (title, parsedData, analytics) => {
   try {

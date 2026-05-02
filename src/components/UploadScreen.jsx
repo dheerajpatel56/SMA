@@ -5,6 +5,8 @@ import { parseCSV, parseExcel } from '../utils/parserModule';
 import { computeAnalytics } from '../utils/analyticsEngine';
 import { saveSession } from '../utils/storageModule';
 
+import { exportTemplate } from '../utils/exportModule';
+
 const UploadScreen = ({ onUploadSuccess }) => {
   const [dragActive, setDragActive] = useState(false);
   const [error, setError] = useState(null);
@@ -66,6 +68,10 @@ const UploadScreen = ({ onUploadSuccess }) => {
       </div>
 
       <div className="flex gap-4">
+        <button onClick={() => exportTemplate()} className="btn btn-primary" style={{ background: '#10b981' }}>
+          <FileJson size={18} />
+          Download Sample Template
+        </button>
         <button onClick={() => setShowFormat(!showFormat)} className="btn btn-secondary">
           <FileJson size={18} />
           {showFormat ? "Hide Format Viewer" : "View Data Format Requirements"}

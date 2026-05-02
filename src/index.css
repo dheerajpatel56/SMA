@@ -249,3 +249,56 @@ tr:hover td {
 .animate-fade-in {
   animation: fadeIn 0.4s ease forwards;
 }
+
+/* PDF Export High-Contrast Overrides */
+.js-pdf-exporting {
+  background: white !important;
+  color: black !important;
+  box-shadow: none !important;
+  --bg: #ffffff !important;
+  --text-primary: #000000 !important;
+  --text-secondary: #000000 !important;
+  --accent: #000000 !important;
+  --border: #333333 !important;
+  --glass-bg: #ffffff !important;
+}
+
+.js-pdf-exporting .hide-in-pdf {
+  display: none !important;
+}
+
+.js-pdf-exporting * {
+  color: black !important;
+  border-color: #000 !important;
+  box-shadow: none !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-font-smoothing: antialiased;
+  opacity: 1 !important;
+  font-weight: 500 !important; /* Slightly thicker font for PDF */
+}
+
+.js-pdf-exporting .glass, 
+.js-pdf-exporting .glass-panel, 
+.js-pdf-exporting .card {
+  background: white !important;
+  border: 1px solid #000 !important;
+}
+
+.js-pdf-exporting h1, 
+.js-pdf-exporting h2, 
+.js-pdf-exporting h3 {
+  font-weight: 700 !important;
+  color: #000 !important;
+}
+
+.js-pdf-exporting .badge {
+  background: #eee !important;
+  color: #000 !important;
+  border: 1px solid #000 !important;
+}
+
+.js-pdf-exporting canvas {
+  background: white !important;
+  border: 1px solid #000 !important;
+}
